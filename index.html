@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Unit — студия веб-разработки</title>
+  <meta name="description" content="Unit — студия веб-разработки. Пётр, основатель и руководитель. Делаю сайты под ключ.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Playfair+Display:ital,wght@1,700&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="is-loading">
+
+  <!-- Интро -->
+  <div class="loader" id="loader" aria-hidden="true">
+    <div class="stage" id="stage">
+      <div class="phone" id="phone">
+        <!-- корпус (слои толщины) добавляет main.js -->
+        <div class="phone__face phone__front">
+          <div class="phone__bezel">
+            <div class="phone__screen">
+              <div class="phone__island"></div>
+              <div class="phone__date" id="phoneDate"></div>
+              <div class="phone__time" id="phoneTime">9:41</div>
+              <div class="phone__logo">UNIT</div>
+              <div class="phone__sub">Студия веб-разработки</div>
+              <div class="phone__btn">Открыть сайт</div>
+              <i class="phone__ripple"></i>
+              <i class="phone__glare"></i>
+            </div>
+          </div>
+        </div>
+        <div class="phone__face phone__back">
+          <div class="plateau">
+            <div class="lenses"><i></i><i></i><i></i></div>
+            <div class="plateau__right"><b></b><b></b></div>
+          </div>
+          <span class="phone__mark">UNIT</span>
+        </div>
+      </div>
+      <div class="finger"></div>
+    </div>
+    <div class="stage__shadow"></div>
+    <div class="loader__hint">Unit · Пётр</div>
+  </div>
+
+  <canvas class="rain" id="rain" aria-hidden="true"></canvas>
+
+  <!-- Переход к работам: белый экран, пролетают листы -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="leaf-maple" viewBox="0 0 100 100">
+      <path d="M50 3 56 22 66 13 64 32 83 23 76 40 95 44 80 54 87 63 63 62 58 71 53 64 52 97 48 97 47 64 42 71 37 62 13 63 20 54 5 44 24 40 17 23 36 32 34 13 44 22Z"/>
+      <path fill="none" stroke="#6b6265" stroke-width="1.6" stroke-linecap="round" d="M50 95V12M50 60 21 44M50 60l29-16M50 52 32 23M50 52l18-29M50 70 30 62M50 70l20-8"/>
+    </symbol>
+    <symbol id="leaf-oak" viewBox="0 0 100 100">
+      <path d="M50 4c8 2 10 10 6 14 8-2 14 4 8 12 10 0 12 10 2 14 10 4 8 14-2 14 6 8 0 16-8 12 2 8-2 14-4 16v12h-4V86c-2-2-6-8-4-16-8 4-14-4-8-12-10 0-12-10-2-14-10-4-8-14 2-14-6-8 0-14 8-12-4-4-2-12 6-14Z"/>
+      <path fill="none" stroke="#6b6265" stroke-width="1.6" stroke-linecap="round" d="M50 96V10M50 24l-10-6M50 24l10-6M50 36 34 30M50 36l16-6M50 50 32 44M50 50l18-6M50 64 38 58M50 64l12-6"/>
+    </symbol>
+    <symbol id="leaf-birch" viewBox="0 0 100 100">
+      <path d="M50 3c28 18 34 54 3 85l-1 10h-4l-1-10C16 57 22 21 50 3Z"/>
+      <path fill="none" stroke="#6b6265" stroke-width="1.6" stroke-linecap="round" d="M50 95V9M50 28 36 20M50 28l14-8M50 44 30 34M50 44l20-10M50 60 30 50M50 60l20-10M50 74 36 66M50 74l14-8"/>
+    </symbol>
+  </svg>
+
+  <div class="flight" id="flight" aria-hidden="true">
+    <div class="flight__sheets" id="flightSheets"></div>
+    <div class="flight__title" id="flightTitle"><span>Мои</span> <span>работы</span></div>
+  </div>
+  <div class="cursor" id="cursor"></div>
+  <div class="cursor-dot" id="cursorDot"></div>
+  <div class="noise"></div>
+
+  <header class="nav">
+    <a href="#top" class="nav__logo" data-go="home">UNIT<sup>®</sup></a>
+    <a href="tel:+79131607592" class="nav__phone">8 913 160 75 92</a>
+  </header>
+
+  <main id="top">
+    <!-- Первый экран -->
+    <section class="hero">
+      <div class="hero__glow"></div>
+
+      <div class="hero__content scroll-fade">
+        <p class="hero__tag reveal-hero"><span class="pulse"></span>Студия веб-разработки · Норильск</p>
+
+        <h1 class="hero__title" aria-label="Unit">
+          <span class="hero__line"><span class="hero__char">U</span></span><span class="hero__line"><span class="hero__char">N</span></span><span class="hero__line"><span class="hero__char">I</span></span><span class="hero__line"><span class="hero__char">T</span></span>
+        </h1>
+
+        <div class="hero__cta reveal-hero">
+          <a href="#works" class="btn btn--big magnetic" data-go="works"><span>Мои работы</span></a>
+        </div>
+
+        <div class="hero__bottom">
+          <div class="hero__person reveal-hero">
+            <div class="avatar">П</div>
+            <div>
+              <div class="hero__name">Пётр</div>
+              <div class="hero__role">Основатель и глава студии</div>
+            </div>
+          </div>
+          <p class="hero__lead reveal-hero">
+            Разработчик. Создаю сайты, которые <em>выглядят дорого</em>, быстро грузятся и приносят клиентов.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Мои работы — отдельный экран -->
+    <section class="section works-page" id="works">
+      <a href="#top" class="back magnetic" data-go="home"><span>← Вернуться на главную</span></a>
+      <div class="section__label reveal">Портфолио</div>
+      <div class="works__head">
+        <h2 class="section__title reveal">Мои работы</h2>
+        <p class="works__hint reveal">Это не картинки — нажмите на проект и пользуйтесь живым сайтом прямо здесь.</p>
+      </div>
+      <div class="works" id="worksGrid"></div>
+    </section>
+  </main>
+
+  <!-- Окно с живым сайтом -->
+  <div class="viewer" id="viewer" aria-hidden="true">
+    <div class="viewer__bar">
+      <div class="viewer__dots"><i></i><i></i><i></i></div>
+      <div class="viewer__title" id="viewerTitle"></div>
+      <div class="viewer__tools">
+        <button class="viewer__btn is-active" data-size="100%">ПК</button>
+        <button class="viewer__btn" data-size="390px">Телефон</button>
+        <a class="viewer__btn" id="viewerOpen" href="#" target="_blank" rel="noopener">Открыть ↗</a>
+        <button class="viewer__close" id="viewerClose" aria-label="Закрыть">✕</button>
+      </div>
+    </div>
+    <div class="viewer__stage">
+      <iframe id="viewerFrame" title="Живой сайт" loading="lazy"></iframe>
+    </div>
+  </div>
+
+  <script src="projects.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>

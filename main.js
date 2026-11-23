@@ -1,0 +1,270 @@
+(() => {
+  /* ---------- iPhone: корпус из слоёв + реальные дата и время на экране ---------- */
+  const phone = document.getElementById("phone");
+  const DEPTH = 19, LAYERS = 16; // передняя/задняя панели стоят на ±10px
+  const keys = [
+    ["l", 96, 26], ["l", 146, 50], ["l", 206, 50], // кнопка действия и громкость
+    ["r", 150, 78], ["r", 300, 44],                // питание и Camera Control
+  ];
+  for (let i = 0; i < LAYERS; i++) {
+    const s = document.createElement("div");
+    s.className = "phone__slice";
+    s.style.transform = `translateZ(${-DEPTH / 2 + (DEPTH * i) / (LAYERS - 1)}px)`;
+    if (i > 4 && i < 11) {
+      s.innerHTML = keys.map(([side, top, h]) =>
+        `<i class="phone__key phone__key--${side}" style="top:${top}px;height:${h}px"></i>`).join("");
+    }
+    phone.prepend(s);
+  }
+  const now = new Date();
+  document.getElementById("phoneDate").textContent =
+    now.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long" });
+  document.getElementById("phoneTime").textContent =
+    now.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+
+  /* ---------- Интро: 3 оборота → палец жмёт кнопку → «влёт» в экран ---------- */
+  const loader = document.getElementById("loader");
+  const timers = [];
+  const at = (ms, fn) => timers.push(setTimeout(fn, ms));
+
+  function finish() {
+    timers.forEach(clearTimeout);
+    loader.classList.add("is-tap", "is-press", "is-zoom");
+    document.body.classList.remove("is-loading");
+    setTimeout(() => document.body.classList.add("is-ready"), 350);
+    setTimeout(() => loader.remove(), 1300);
+  }
+  at(3300, () => loader.classList.add("is-tap"));
+  at(3900, () => loader.classList.add("is-press"));
+  at(4500, finish);
+  loader.addEventListener("click", finish, { once: true }); // клик — пропустить
+
+  /* ---------- Переход между главной и «Мои работы»: белый экран, надпись, слева направо пролетают чёрные листы ---------- */
+  const flight = document.getElementById("flight");
+  const sheetsBox = document.getElementById("flightSheets");
+  const flightTitle = document.getElementById("flightTitle");
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  let flying = false;
+
+  function go(view) {
+    const toWorks = view === "works";
+    if (flying || document.body.classList.contains("is-works") === toWorks) return;
+    flying = true;
+
+    flightTitle.innerHTML = toWorks ? "<span>Мои</span> <span>работы</span>" : "<span>На</span> <span>главную</span>";
+    sheetsBox.innerHTML = "";
+    const kinds = ["maple", "oak", "birch"];
+    for (let i = 0; i < 18; i++) {
+      const s = document.createElement("div");
+      s.className = "leaf";
+      s.innerHTML = `<svg><use href="#leaf-${kinds[i % 3]}"/></svg>`;
+      s.style.cssText = `
+        --w:${rnd(130, 280).toFixed(0)}px; --y0:${rnd(-45, 45).toFixed(0)}vh; --y1:${rnd(-45, 45).toFixed(0)}vh; --a:${rnd(-15, 15).toFixed(0)}vh;
+        --r0:${rnd(-60, 60).toFixed(0)}deg; --r1:${rnd(120, 420).toFixed(0)}deg; --ry:${rnd(-180, 180).toFixed(0)}deg;
+        --d:${(0.1 + i * 0.04 + rnd(0, 0.08)).toFixed(2)}s; --t:${rnd(0.8, 1.15).toFixed(2)}s; z-index:${i % 3 ? 1 : 3};`;
+      sheetsBox.appendChild(s);
+    }
+
+    flight.classList.add("is-in");
+    setTimeout(() => {
+      document.body.classList.toggle("is-works", toWorks);
+      scrollTo({ top: 0, behavior: "instant" });
+      if (toWorks) scalePreviews();
+      requestFade();
+    }, 700);
+    setTimeout(() => { flight.classList.remove("is-in"); flight.classList.add("is-out"); }, 1750);
+    setTimeout(() => { flight.classList.remove("is-out"); sheetsBox.innerHTML = ""; flying = false; }, 2400);
+  }
+  document.querySelectorAll("[data-go]").forEach((a) => a.addEventListener("click", (e) => {
+    e.preventDefault();
+    go(a.dataset.go);
+  }));
+
+  /* ---------- Курсор ---------- */
+  const cursor = document.getElementById("cursor");
+  const dot = document.getElementById("cursorDot");
+  let mx = innerWidth / 2, my = innerHeight / 2, cx = mx, cy = my;
+  addEventListener("mousemove", (e) => {
+    mx = e.clientX; my = e.clientY;
+    dot.style.transform = `translate(${mx}px, ${my}px) translate(-50%, -50%)`;
+  });
+  (function follow() {
+    cx += (mx - cx) * 0.15; cy += (my - cy) * 0.15;
+    cursor.style.transform = `translate(${cx}px, ${cy}px) translate(-50%, -50%)`;
+    requestAnimationFrame(follow);
+  })();
+  document.addEventListener("mouseover", (e) => {
+    cursor.classList.toggle("is-hover", !!e.target.closest("a, button, .work"));
+  });
+
+  /* ---------- Магнитные кнопки ---------- */
+  document.querySelectorAll(".magnetic").forEach((el) => {
+    el.addEventListener("mousemove", (e) => {
+      const r = el.getBoundingClientRect();
+      const x = e.clientX - r.left - r.width / 2;
+      const y = e.clientY - r.top - r.height / 2;
+      el.style.transform = `translate(${x * 0.25}px, ${y * 0.35}px)`;
+    });
+    el.addEventListener("mouseleave", () => (el.style.transform = ""));
+  });
+
+  /* ---------- Шапка при скролле ---------- */
+  const nav = document.querySelector(".nav");
+  addEventListener("scroll", () => nav.classList.toggle("is-scrolled", scrollY > 40), { passive: true });
+
+  /* ---------- Работы ---------- */
+  const grid = document.getElementById("worksGrid");
+  const projects = window.PROJECTS || [];
+
+  if (projects.length) {
+    grid.innerHTML = projects.map((p, i) => `
+      <article class="work reveal" data-i="${i}" tabindex="0" role="button" aria-label="Открыть сайт: ${p.title}">
+        <div class="work__preview"><iframe src="${p.url}" tabindex="-1" loading="lazy" title=""></iframe></div>
+        <div class="work__meta">
+          <div>
+            <div class="work__title">${p.title}</div>
+            <div class="work__type">${p.type || ""}${p.year ? " · " + p.year : ""}</div>
+          </div>
+          ${p.address ? `<a class="work__map" href="https://yandex.ru/maps/2/saint-petersburg/?text=${encodeURIComponent(p.address)}" target="_blank" rel="noopener">
+            <span class="work__pin">📍</span><span>${p.address.replace("Санкт-Петербург, ", "")}<b>На карте ↗</b></span>
+          </a>` : ""}
+        </div>
+      </article>`).join("");
+  } else {
+    grid.innerHTML = [1, 2, 3, 4].map((n) => `
+      <div class="work work--empty reveal">
+        <div class="work__preview"><span class="work__soon">Скоро</span></div>
+        <div class="work__meta">
+          <div class="work__title">Проект ${String(n).padStart(2, "0")}</div>
+          <div class="work__type">В работе</div>
+        </div>
+      </div>`).join("");
+  }
+
+  function scalePreviews() {
+    grid.querySelectorAll(".work__preview iframe").forEach((f) => {
+      f.style.transform = `scale(${f.parentElement.clientWidth / 1440})`;
+    });
+  }
+  addEventListener("resize", scalePreviews);
+  scalePreviews();
+
+  const viewer = document.getElementById("viewer");
+  const frame = document.getElementById("viewerFrame");
+  const openLink = document.getElementById("viewerOpen");
+  const sizeBtns = viewer.querySelectorAll("[data-size]");
+
+  grid.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.matches(".work[data-i]")) e.target.click();
+  });
+  grid.addEventListener("click", (e) => {
+    const card = e.target.closest(".work[data-i]");
+    if (!card || e.target.closest(".work__map")) return;
+    const p = projects[card.dataset.i];
+    document.getElementById("viewerTitle").textContent = p.title;
+    frame.src = p.url;
+    openLink.href = p.url;
+    setSize("100%");
+    viewer.classList.add("is-open");
+    viewer.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden";
+  });
+
+  function setSize(size) {
+    frame.style.width = size;
+    sizeBtns.forEach((b) => b.classList.toggle("is-active", b.dataset.size === size));
+  }
+  sizeBtns.forEach((b) => b.addEventListener("click", () => setSize(b.dataset.size)));
+
+  function closeViewer() {
+    viewer.classList.remove("is-open");
+    viewer.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+    setTimeout(() => (frame.src = "about:blank"), 400);
+  }
+  document.getElementById("viewerClose").addEventListener("click", closeViewer);
+  addEventListener("keydown", (e) => e.key === "Escape" && closeViewer());
+
+  /* ---------- Скролл: снизу блоки выплывают, вверху — растворяются и уходят ---------- */
+  const fading = [...document.querySelectorAll(".reveal, .scroll-fade")];
+  const clamp = (v) => Math.max(0, Math.min(1, v));
+  let ticking = false;
+
+  function paintFade() {
+    ticking = false;
+    const vh = innerHeight;
+    for (const el of fading) {
+      const r = el.getBoundingClientRect();
+      const inP = clamp((vh - r.top) / (vh * 0.3));   // появление: нижние 30% экрана
+      const outP = clamp(r.bottom / (vh * 0.35));     // исчезновение: верхние 35% экрана
+      const v = Math.min(inP, outP);
+      const y = (1 - inP) * 70 - (1 - outP) * 70;
+      el.style.opacity = v.toFixed(3);
+      el.style.transform = `translateY(${y.toFixed(1)}px) scale(${(0.94 + 0.06 * v).toFixed(3)})`;
+    }
+  }
+  const requestFade = () => { if (!ticking) { ticking = true; requestAnimationFrame(paintFade); } };
+  addEventListener("scroll", requestFade, { passive: true });
+  addEventListener("resize", requestFade);
+  paintFade();
+
+  /* ---------- Красный дождь на весь экран ---------- */
+  const canvas = document.getElementById("rain");
+  const ctx = canvas.getContext("2d");
+  let W, H, drops = [];
+  const WIND = 0.12;
+
+  function newDrop(anyY) {
+    const z = Math.random(); // «глубина»: дальние — тоньше, тусклее, медленнее
+    return {
+      x: Math.random() * (W + 200) - 100,
+      y: anyY ? Math.random() * H : -Math.random() * 200,
+      len: 12 + z * 38,
+      speed: 4 + z * 14,
+      alpha: 0.15 + z * 0.65,
+      width: 0.6 + z * 1.4,
+    };
+  }
+  function resize() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const count = Math.round(W / 7);
+    drops = Array.from({ length: count }, () => newDrop(true));
+  }
+  addEventListener("resize", resize);
+  resize();
+
+  const splashes = [];
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.lineCap = "round";
+    for (const d of drops) {
+      d.y += d.speed;
+      d.x += d.speed * WIND;
+      const tx = d.x - d.len * WIND, ty = d.y - d.len;
+      const g = ctx.createLinearGradient(tx, ty, d.x, d.y);
+      g.addColorStop(0, "rgba(227,6,27,0)");
+      g.addColorStop(1, `rgba(255,40,60,${d.alpha})`);
+      ctx.strokeStyle = g;
+      ctx.lineWidth = d.width;
+      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(d.x, d.y); ctx.stroke();
+      if (d.y > H) {
+        if (d.alpha > 0.5 && splashes.length < 60) splashes.push({ x: d.x, r: 0, a: d.alpha });
+        Object.assign(d, newDrop(false));
+      }
+    }
+    // брызги внизу экрана
+    for (let i = splashes.length - 1; i >= 0; i--) {
+      const s = splashes[i];
+      s.r += 0.8; s.a -= 0.03;
+      if (s.a <= 0) { splashes.splice(i, 1); continue; }
+      ctx.strokeStyle = `rgba(255,40,60,${s.a})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(s.x, H - 2, s.r * 2, s.r * 0.5, 0, Math.PI, 0); ctx.stroke();
+    }
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+})();
