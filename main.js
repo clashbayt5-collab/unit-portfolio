@@ -22,6 +22,36 @@
   document.getElementById("phoneTime").textContent =
     now.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
 
+  /* ---------- Приветствие: режем текст на слова, каждому своя задержка ---------- */
+  {
+    let t = 0.75; // старт после появления UNIT
+    const STEP = 0.11;
+    const wrap = (node) => {
+      for (const n of [...node.childNodes]) {
+        if (n.nodeType === 3) {
+          const parts = n.textContent.split(/(\s+)/);
+          const frag = document.createDocumentFragment();
+          for (const p of parts) {
+            if (!p) continue;
+            if (/^\s+$/.test(p)) { frag.append(" "); continue; }
+            const s = document.createElement("span");
+            s.className = "w"; s.textContent = p; s.style.setProperty("--d", (t += STEP).toFixed(2) + "s");
+            frag.append(s);
+          }
+          n.replaceWith(frag);
+        } else if (n.nodeType === 1) wrap(n);
+      }
+    };
+    const [hello, person, lead] = [".hero__hello", ".hero__person", ".hero__lead"].map((s) => document.querySelector(s));
+    wrap(hello);
+    t += 0.15;
+    person.querySelector(".avatar").style.setProperty("--d", t.toFixed(2) + "s");
+    t += 0.25;
+    wrap(person.querySelector(".words"));
+    t += 0.2;
+    wrap(lead);
+  }
+
   /* ---------- Интро: 3 оборота → палец жмёт кнопку → «влёт» в экран ---------- */
   const loader = document.getElementById("loader");
   const timers = [];
