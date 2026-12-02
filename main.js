@@ -71,10 +71,69 @@
 
   /* ---------- Переход между главной и «Мои работы»: белый экран, надпись, слева направо пролетают чёрные листы ---------- */
   const flight = document.getElementById("flight");
-  const sheetsBox = document.getElementById("flightSheets");
   const flightTitle = document.getElementById("flightTitle");
   const rnd = (a, b) => a + Math.random() * (b - a);
   let flying = false;
+
+  /* Буря из чёрных квадратиков: влетают по спирали → кружат вихрем вокруг надписи → уносятся обратно.
+     Всё на одном canvas, чтобы 200+ частиц не тормозили. */
+  const storm = (() => {
+    const cv = document.getElementById("storm");
+    const c = cv.getContext("2d");
+    let W, H, P = [], t0 = 0, raf = 0;
+    const T_IN = 0.55, T_OUT = 1.2, T_END = 1.72; // секунды: влёт, начало ухода, конец
+    const easeOut = (x) => 1 - Math.pow(1 - x, 3);
+    const easeIn = (x) => x * x * x;
+    function setup() {
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      W = innerWidth; H = innerHeight;
+      cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px";
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const n = W < 700 ? 150 : 240;
+      const far = Math.hypot(W, H) * 0.75;
+      const ring = Math.min(W, H);
+      P = Array.from({ length: n }, () => {
+        const layer = Math.random(); // 0 — дальние (мелкие, бледные), 1 — ближние
+        return {
+          a0: rnd(0, Math.PI * 2),
+          w: rnd(4.5, 8) * (.8 + layer * .4), // скорость вращения вихря, рад/с (ближние — быстрее)
+          r: ring * rnd(.18, .5),          // радиус орбиты
+          far: far * rnd(1, 1.3),           // откуда прилетают и куда улетают
+          wob: rnd(.05, .18), wobF: rnd(2, 5), ph: rnd(0, 6.28),
+          s: 3 + layer * 9,                 // размер квадратика, px
+          spin: rnd(-14, 14), rot: rnd(0, 6.28),
+          alpha: .35 + layer * .65,
+          dIn: rnd(0, .16), dOut: rnd(0, .14),
+        };
+      });
+    }
+    function frame(now) {
+      const t = (now - t0) / 1000;
+      // не стираем кадр целиком, а «припудриваем» белым — за квадратиками остаются короткие следы ветра
+      c.globalAlpha = 1; c.fillStyle = "rgba(255,255,255,.38)"; c.fillRect(0, 0, W, H);
+      const cx = W / 2, cy = H / 2;
+      for (const p of P) {
+        let r;
+        if (t < T_OUT) { const k = Math.min(1, Math.max(0, (t - p.dIn) / T_IN)); r = p.far + (p.r - p.far) * easeOut(k); }
+        else { const k = Math.min(1, Math.max(0, (t - T_OUT - p.dOut) / (T_END - T_OUT - .14))); r = p.r + (p.far - p.r) * easeIn(k); }
+        r *= 1 + p.wob * Math.sin(t * p.wobF + p.ph);
+        const a = p.a0 + p.w * t;
+        const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * .62; // приплюснутый вихрь
+        if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue;
+        const rot = p.rot + p.spin * t, cs = Math.cos(rot), sn = Math.sin(rot);
+        c.globalAlpha = p.alpha;
+        c.setTransform(cs * devicePixelRatioCap, sn * devicePixelRatioCap, -sn * devicePixelRatioCap, cs * devicePixelRatioCap, x * devicePixelRatioCap, y * devicePixelRatioCap);
+        c.fillStyle = "#0c0a0b";
+        c.fillRect(-p.s / 2, -p.s / 2, p.s, p.s);
+      }
+      const dprc = devicePixelRatioCap; c.setTransform(dprc, 0, 0, dprc, 0, 0); c.globalAlpha = 1;
+      if (t < T_END) raf = requestAnimationFrame(frame); else c.clearRect(0, 0, W, H);
+    }
+    let devicePixelRatioCap = 1;
+    return {
+      play() { cancelAnimationFrame(raf); devicePixelRatioCap = Math.min(devicePixelRatio || 1, 2); setup(); t0 = performance.now(); raf = requestAnimationFrame(frame); },
+    };
+  })();
 
   function go(view) {
     const toWorks = view === "works";
@@ -82,20 +141,9 @@
     flying = true;
 
     flightTitle.innerHTML = toWorks ? "<span>Мои</span> <span>работы</span>" : "<span>На</span> <span>главную</span>";
-    sheetsBox.innerHTML = "";
-    const kinds = ["maple", "oak", "birch"];
-    for (let i = 0; i < 18; i++) {
-      const s = document.createElement("div");
-      s.className = "leaf";
-      s.innerHTML = `<svg><use href="#leaf-${kinds[i % 3]}"/></svg>`;
-      s.style.cssText = `
-        --w:${rnd(130, 280).toFixed(0)}px; --y0:${rnd(-45, 45).toFixed(0)}vh; --y1:${rnd(-45, 45).toFixed(0)}vh; --a:${rnd(-15, 15).toFixed(0)}vh;
-        --r0:${rnd(-60, 60).toFixed(0)}deg; --r1:${rnd(120, 420).toFixed(0)}deg; --ry:${rnd(-180, 180).toFixed(0)}deg;
-        --d:${(0.1 + i * 0.04 + rnd(0, 0.08)).toFixed(2)}s; --t:${rnd(0.8, 1.15).toFixed(2)}s; z-index:${i % 3 ? 1 : 3};`;
-      sheetsBox.appendChild(s);
-    }
 
     flight.classList.add("is-in");
+    storm.play();
     setTimeout(() => window.__rainPause && window.__rainPause(true), 260); // белый экран уже закрыл всё
     setTimeout(() => {
       document.body.classList.toggle("is-works", toWorks);
@@ -105,7 +153,7 @@
     }, 700);
     setTimeout(() => { flight.classList.remove("is-in"); flight.classList.add("is-out"); window.__rainPause && window.__rainPause(false); }, 1750);
     setTimeout(() => {
-      flight.classList.remove("is-out"); sheetsBox.innerHTML = ""; flying = false;
+      flight.classList.remove("is-out"); flying = false;
       if (toWorks) loadPreviews(); // живые сайты грузим только после перехода, по одному
     }, 2400);
   }
