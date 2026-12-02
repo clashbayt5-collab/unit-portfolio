@@ -196,7 +196,8 @@ body::after {
   margin: calc(var(--w) / -2) 0 0 calc(var(--w) / -2);
   animation: leafFly var(--t) cubic-bezier(.45, 0, .3, 1) var(--d) both;
 }
-.leaf svg { display: block; width: 100%; height: 100%; fill: #0c0a0b; filter: drop-shadow(0 14px 18px rgba(0,0,0,.25)); }
+.leaf { will-change: transform; backface-visibility: hidden; }
+.leaf svg { display: block; width: 100%; height: 100%; fill: #0c0a0b; }
 @keyframes leafFly {
   0%   { transform: translate3d(-75vw, var(--y0), -120px) rotateZ(var(--r0)) rotateX(0) rotateY(0); }
   50%  { transform: translate3d(0, calc((var(--y0) + var(--y1)) / 2 + var(--a)), 40px) rotateZ(calc((var(--r0) + var(--r1)) / 2)) rotateX(160deg) rotateY(calc(var(--ry) / 2)); }
@@ -293,8 +294,9 @@ body.is-works .works-page { display: block; }
 .hero__glow {
   position: absolute; width: 70vw; height: 70vw; left: 50%; top: 40%;
   transform: translate(-50%, -50%);
-  background: radial-gradient(circle, rgba(var(--red-rgb), .28), rgba(var(--red-rgb), .06) 40%, transparent 65%);
-  filter: blur(40px); pointer-events: none;
+  /* мягкий градиент без filter: blur — размытие огромного движущегося слоя тормозило анимации */
+  background: radial-gradient(circle, rgba(var(--red-rgb), .26), rgba(var(--red-rgb), .12) 25%, rgba(var(--red-rgb), .04) 48%, transparent 70%);
+  pointer-events: none; will-change: transform;
   animation: float 12s ease-in-out infinite alternate;
 }
 @keyframes float { to { transform: translate(-42%, -56%) scale(1.15); } }
@@ -346,10 +348,10 @@ body.is-works .works-page { display: block; }
 .hero__hello b { color: var(--red); font-weight: 800; }
 
 /* приветствие появляется по словам: каждое слово всплывает из размытия */
-.w { display: inline-block; opacity: 0; transform: translateY(.7em) rotate(4deg); filter: blur(8px);
-  transition: opacity .7s var(--ease-out), transform .7s var(--ease-out), filter .7s var(--ease-out);
+.w { display: inline-block; opacity: 0; transform: translateY(.7em) rotate(4deg);
+  transition: opacity .7s var(--ease-out), transform .7s var(--ease-out);
   transition-delay: var(--d, 0s); }
-.is-ready .w { opacity: 1; transform: none; filter: none; }
+.is-ready .w { opacity: 1; transform: none; }
 /* логотип-аватар: влетает с поворотом и вспышкой */
 .hero__person .avatar { opacity: 0; transform: scale(.3) rotate(-120deg);
   transition: opacity .6s var(--ease-out), transform .9s cubic-bezier(.34, 1.56, .64, 1); transition-delay: var(--d, 0s); }

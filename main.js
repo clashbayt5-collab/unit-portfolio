@@ -96,14 +96,18 @@
     }
 
     flight.classList.add("is-in");
+    setTimeout(() => window.__rainPause && window.__rainPause(true), 260); // белый экран уже закрыл всё
     setTimeout(() => {
       document.body.classList.toggle("is-works", toWorks);
       scrollTo({ top: 0, behavior: "instant" });
       if (toWorks) scalePreviews();
       requestFade();
     }, 700);
-    setTimeout(() => { flight.classList.remove("is-in"); flight.classList.add("is-out"); }, 1750);
-    setTimeout(() => { flight.classList.remove("is-out"); sheetsBox.innerHTML = ""; flying = false; }, 2400);
+    setTimeout(() => { flight.classList.remove("is-in"); flight.classList.add("is-out"); window.__rainPause && window.__rainPause(false); }, 1750);
+    setTimeout(() => {
+      flight.classList.remove("is-out"); sheetsBox.innerHTML = ""; flying = false;
+      if (toWorks) loadPreviews(); // живые сайты грузим только после перехода, по одному
+    }, 2400);
   }
   document.querySelectorAll("[data-go]").forEach((a) => a.addEventListener("click", (e) => {
     e.preventDefault();
@@ -149,7 +153,7 @@
   if (projects.length) {
     grid.innerHTML = projects.map((p, i) => `
       <article class="work reveal" data-i="${i}" tabindex="0" role="button" aria-label="Открыть сайт: ${p.title}">
-        <div class="work__preview"><iframe src="${p.url}" tabindex="-1" loading="lazy" title=""></iframe></div>
+        <div class="work__preview"><iframe data-src="${p.url}" tabindex="-1" title=""></iframe></div>
         <div class="work__meta">
           <div>
             <div class="work__title">${p.title}</div>
@@ -178,6 +182,13 @@
   }
   addEventListener("resize", scalePreviews);
   scalePreviews();
+  // превью — это настоящие сайты со своими анимациями; грузим их по очереди, а не все разом во время перехода
+  function loadPreviews() {
+    grid.querySelectorAll(".work__preview iframe[data-src]").forEach((f, i) => {
+      setTimeout(() => { f.src = f.dataset.src; f.removeAttribute("data-src"); }, i * 450);
+    });
+  }
+  if (location.hash === "#works") loadPreviews();
 
   const viewer = document.getElementById("viewer");
   const frame = document.getElementById("viewerFrame");
@@ -242,6 +253,9 @@
   const canvas = document.getElementById("rain");
   const ctx = canvas.getContext("2d");
   let W, H, drops = [];
+  // пока белый экран перехода закрывает всё, дождь не рисуем — вся мощность уходит на листья
+  let paused = false;
+  window.__rainPause = (v) => { paused = v; };
   const WIND = 0.12;
 
   function newDrop(anyY) {
@@ -260,30 +274,41 @@
     W = innerWidth; H = innerHeight;
     canvas.width = W * dpr; canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const count = Math.round(W / 7);
+    const count = Math.round(W / (W < 700 ? 9 : 7));
     drops = Array.from({ length: count }, () => newDrop(true));
   }
   addEventListener("resize", resize);
   resize();
 
   const splashes = [];
+  // Капли рисуем пачками по «глубине»: несколько stroke() на кадр вместо градиента на каждую каплю.
+  // Хвост — отдельный тусклый отрезок, голова — яркий: выглядит как градиент, а стоит в десятки раз дешевле.
+  const BUCKETS = 6;
+  const bucketOf = (d) => Math.min(BUCKETS - 1, Math.floor(((d.alpha - 0.15) / 0.65) * BUCKETS));
   function draw() {
+    if (paused) { requestAnimationFrame(draw); return; }
     ctx.clearRect(0, 0, W, H);
     ctx.lineCap = "round";
+    const heads = Array.from({ length: BUCKETS }, () => new Path2D());
+    const tails = Array.from({ length: BUCKETS }, () => new Path2D());
     for (const d of drops) {
       d.y += d.speed;
       d.x += d.speed * WIND;
       const tx = d.x - d.len * WIND, ty = d.y - d.len;
-      const g = ctx.createLinearGradient(tx, ty, d.x, d.y);
-      g.addColorStop(0, "rgba(227,6,27,0)");
-      g.addColorStop(1, `rgba(255,40,60,${d.alpha})`);
-      ctx.strokeStyle = g;
-      ctx.lineWidth = d.width;
-      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(d.x, d.y); ctx.stroke();
+      const mx = d.x - d.len * 0.45 * WIND, my = d.y - d.len * 0.45;
+      const b = bucketOf(d);
+      tails[b].moveTo(tx, ty); tails[b].lineTo(mx, my);
+      heads[b].moveTo(mx, my); heads[b].lineTo(d.x, d.y);
       if (d.y > H) {
         if (d.alpha > 0.5 && splashes.length < 60) splashes.push({ x: d.x, r: 0, a: d.alpha });
         Object.assign(d, newDrop(false));
       }
+    }
+    for (let b = 0; b < BUCKETS; b++) {
+      const a = 0.15 + ((b + 0.5) / BUCKETS) * 0.65;
+      ctx.lineWidth = 0.6 + ((b + 0.5) / BUCKETS) * 1.4;
+      ctx.strokeStyle = `rgba(255,40,60,${(a * 0.3).toFixed(3)})`; ctx.stroke(tails[b]);
+      ctx.strokeStyle = `rgba(255,40,60,${a.toFixed(3)})`; ctx.stroke(heads[b]);
     }
     // брызги внизу экрана
     for (let i = splashes.length - 1; i >= 0; i--) {
